@@ -5,7 +5,7 @@ import { APP_LOG_HEADER, APP_REC_HEADER, READ_RANGES, TAB } from "@/domain/layou
 import type { CellWrite } from "@/domain/operations";
 import type { Cell, Grid, RawWorkbook } from "@/domain/types";
 import { buildDemoWorkbook, DEMO_EXTRA_PRICES } from "@/fixtures/demo-workbook";
-import { getEnv } from "./env";
+import { ConfigError, getEnv } from "./env";
 
 /** Acesso à planilha. Duas implementações: Google Sheets (real) e memória (modo demonstração). */
 export interface SheetGateway {
@@ -219,6 +219,7 @@ const globalForGateway = globalThis as unknown as { __demoGateway?: MemoryGatewa
 
 export function getGateway(): SheetGateway {
   const env = getEnv();
+  if (env.problems.length) throw new ConfigError(`Configuração incompleta: ${env.problems.join(" ")}`);
   if (env.mode === "sheets" && env.sheetId && env.serviceAccount) return new GoogleSheetsGateway(env.sheetId, env.serviceAccount);
   globalForGateway.__demoGateway ??= new MemoryGateway(buildDemoWorkbook());
   return globalForGateway.__demoGateway;

@@ -5,6 +5,7 @@ import { TAB } from "@/domain/layout";
 import { logRow, OperationError, priceFormula, type WritePlan } from "@/domain/operations";
 import { LayoutError, parseWorkbook } from "@/domain/parse";
 import type { Cell, PortfolioSnapshot } from "@/domain/types";
+import { ConfigError, getEnv } from "./env";
 import { APP_TABS, getGateway, type SheetGateway } from "./gateway";
 
 export type LoadResult =
@@ -13,7 +14,12 @@ export type LoadResult =
 
 /** Uma leitura por requisição (React cache). */
 export const loadPortfolio = cache(async (): Promise<LoadResult> => {
-  const gateway = getGateway();
+  let gateway: SheetGateway;
+  try {
+    gateway = getGateway();
+  } catch (e) {
+    return { ok: false, error: (e as Error).message, mode: getEnv().mode };
+  }
   try {
     const snapshot = parseWorkbook(await gateway.readWorkbook());
     return { ok: true, snapshot, mode: gateway.mode };
@@ -33,9 +39,10 @@ export type ExecResult =
  */
 export async function executePlan(
   build: (snapshot: PortfolioSnapshot) => WritePlan,
-  gateway: SheetGateway = getGateway(),
+  injected?: SheetGateway,
 ): Promise<ExecResult> {
   try {
+    const gateway = injected ?? getGateway();
     const snapshot = parseWorkbook(await gateway.readWorkbook());
     const plan = build(snapshot);
     if (snapshot.log.some((l) => l.opId === plan.opId)) {
@@ -56,14 +63,15 @@ export async function executePlan(
     await gateway.appendRow(TAB.appLog, logRow(plan));
     return { ok: true, status: "executado", summary: plan.summary, ranges: plan.writes.map((w) => w.range), mode: gateway.mode };
   } catch (e) {
-    if (e instanceof OperationError || e instanceof LayoutError) return { ok: false, error: e.message };
+    if (e instanceof OperationError || e instanceof LayoutError || e instanceof ConfigError) return { ok: false, error: e.message };
     return { ok: false, error: `Falha ao escrever na planilha: ${(e as Error).message}` };
   }
 }
 
 /** Cria as abas do app e cadastra os papéis recomendados com a fórmula de cotação. */
-export async function initAppTabs(gateway: SheetGateway = getGateway()): Promise<ExecResult> {
+export async function initAppTabs(injected?: SheetGateway): Promise<ExecResult> {
   try {
+    const gateway = injected ?? getGateway();
     const created: string[] = [];
     for (const [tab, header] of APP_TABS) if (await gateway.ensureTab(tab, header)) created.push(tab);
     const snapshot = parseWorkbook(await gateway.readWorkbook());

@@ -12,6 +12,8 @@ function secret(): string | null {
 /** Sem APP_PASSWORD no modo demo, o login fica desligado. Em modo planilha, a senha é obrigatória. */
 export function authRequired(): boolean {
   const env = getEnv();
+  // Com configuração incompleta o app não lê dados; a página mostra só o que falta configurar.
+  if (env.problems.length) return false;
   return env.mode === "sheets" || Boolean(env.appPassword);
 }
 
