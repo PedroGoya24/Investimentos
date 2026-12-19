@@ -17,10 +17,10 @@ export function HistoryView({ snapshot }: { snapshot: PortfolioSnapshot }) {
           <tbody>
             {snapshot.log.slice(0, 200).map((l) => (
               <tr key={l.row}>
-                <td className="num small">{dateTime(l.timestamp)}</td>
-                <td><Badge tone={l.kind === "venda" ? "warning" : "neutral"}>{KIND_LABEL[l.kind] ?? l.kind}</Badge></td>
-                <td className="small">{l.summary}</td>
-                <td className="small muted" style={{ fontFamily: "var(--font-mono)", fontSize: 11 }}>{l.ranges}</td>
+                <td className="num small" data-label="Quando">{dateTime(l.timestamp)}</td>
+                <td data-label="Tipo"><Badge tone={l.kind === "venda" ? "warning" : "neutral"}>{KIND_LABEL[l.kind] ?? l.kind}</Badge></td>
+                <td className="small" data-full>{l.summary}</td>
+                <td className="small muted" data-full style={{ fontFamily: "var(--font-mono)", fontSize: 11 }}>{l.ranges}</td>
               </tr>
             ))}
           </tbody>

@@ -37,13 +37,13 @@ export function RecommendationsView({ snapshot }: { snapshot: PortfolioSnapshot 
                 const aboveCeiling = Boolean(meta?.ceilingPrice && price && price > meta.ceilingPrice);
                 return (
                   <tr key={r.ticker}>
-                    <td><strong>{r.ticker}</strong></td>
-                    <td className="r num">{pct(r.weight)}</td>
-                    <td className="r num">{price === null ? <Badge tone="warning">sem cotação</Badge> : money(price)}</td>
-                    <td className="r num">{meta?.ceilingPrice ? <>{money(meta.ceilingPrice)} {aboveCeiling && <Badge tone="negative">acima</Badge>}</> : <span className="muted">—</span>}</td>
-                    <td>{meta ? <ActionBadge action={meta.action} /> : <span className="muted small">comprar</span>}</td>
-                    <td className="r num">{pos ? qty(pos.quantity) : <span className="muted">—</span>}</td>
-                    <td className="r"><Button size="sm" variant="ghost" onClick={() => setEdit({ ticker: r.ticker, classKey })} disabled={!snapshot.appTabs.recommendations}>Editar</Button></td>
+                    <td data-full><strong>{r.ticker}</strong></td>
+                    <td className="r num" data-label="Peso">{pct(r.weight)}</td>
+                    <td className="r num" data-label="Cotação">{price === null ? <Badge tone="warning">sem cotação</Badge> : money(price)}</td>
+                    <td className="r num" data-label="Teto">{meta?.ceilingPrice ? <>{money(meta.ceilingPrice)} {aboveCeiling && <Badge tone="negative">acima</Badge>}</> : <span className="muted">—</span>}</td>
+                    <td data-label="Ação">{meta ? <ActionBadge action={meta.action} /> : <span className="muted small">comprar</span>}</td>
+                    <td className="r num" data-label="Em carteira">{pos ? qty(pos.quantity) : <span className="muted">—</span>}</td>
+                    <td className="r" data-actions><Button size="sm" variant="secondary" onClick={() => setEdit({ ticker: r.ticker, classKey })} disabled={!snapshot.appTabs.recommendations}>Editar</Button></td>
                   </tr>
                 );
               })}

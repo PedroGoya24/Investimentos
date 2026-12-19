@@ -1,9 +1,13 @@
 name: CI
 
 on:
-  push:
-    branches: [main]
   pull_request:
+  push:
+    branches-ignore: [main, staging] # main e staging rodam o CI dentro do Deploy
+  workflow_call:
+
+permissions:
+  contents: read
 
 jobs:
   check:
@@ -19,4 +23,3 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
-# Deploy: conectar o repositório na Vercel (deploy automático por push). Variáveis em docs/../README.md.

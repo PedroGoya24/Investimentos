@@ -53,7 +53,7 @@ function useOperation(onDone: (r: ExecResult) => void) {
   return { pending, run };
 }
 
-type Preview = { plan: WritePlan } | { error: string };
+type Preview = { plan: WritePlan } | { error: string } | { hint: string };
 
 function buildPreview<T>(schema: { safeParse: (v: unknown) => { success: true; data: T } | { success: false; error: { issues: { message: string }[] } } }, value: unknown, build: (v: T) => WritePlan): Preview {
   const parsed = schema.safeParse(value);
@@ -66,6 +66,7 @@ function buildPreview<T>(schema: { safeParse: (v: unknown) => { success: true; d
 }
 
 export function WritePreview({ preview }: { preview: Preview }) {
+  if ("hint" in preview) return <p className="small muted">{preview.hint}</p>;
   if ("error" in preview) return <p className={ui.error} role="alert">{preview.error}</p>;
   return (
     <div className={ui.preview} aria-label="Prévia da escrita">
@@ -115,12 +116,14 @@ function TradeDialogInner({ snapshot, defaults, onClose, onDone }: {
   const opId = useMemo(() => newOpId(), []);
   const [classKey, setClassKey] = useState<EquityClass>(defaults.classKey ?? "acoes");
   const [ticker, setTicker] = useState(defaults.ticker ?? "");
-  const [quantity, setQuantity] = useState(defaults.quantity ? String(defaults.quantity) : "");
-  const [unitPrice, setUnitPrice] = useState(defaults.unitPrice ? String(defaults.unitPrice) : "");
+  const [quantity, setQuantity] = useState(toInput(defaults.quantity));
+  const [unitPrice, setUnitPrice] = useState(toInput(defaults.unitPrice));
   const sell = defaults.mode === "venda";
   const position = snapshot.positions.find((p) => p.classKey === classKey && p.ticker === ticker.toUpperCase());
   const value = { opId, classKey, ticker, quantity: toNum(quantity), unitPrice: toNum(unitPrice) };
-  const preview = buildPreview(tradeInput, value, (v) => (sell ? planSell(snapshot, v) : planBuy(snapshot, v)));
+  const preview: Preview = !ticker.trim() || !quantity.trim() || !unitPrice.trim()
+    ? { hint: "Preencha papel, quantidade e preço para ver o que será gravado." }
+    : buildPreview(tradeInput, value, (v) => (sell ? planSell(snapshot, v) : planBuy(snapshot, v)));
   const { pending, run } = useOperation((r) => { onDone?.(r); if (r.ok) onClose(); });
   const total = (toNum(quantity) ?? 0) * (toNum(unitPrice) ?? 0);
 
@@ -132,11 +135,11 @@ function TradeDialogInner({ snapshot, defaults, onClose, onDone }: {
       description={sell
         ? "A venda entra como lançamento negativo no livro da renda variável, baixando o custo pelo preço médio."
         : "Use o preço e a quantidade que de fato foram executados na corretora."}
-      footer={<Footer onClose={onClose} pending={pending} disabled={"error" in preview} danger={sell}
+      footer={<Footer onClose={onClose} pending={pending} disabled={!("plan" in preview)} danger={sell}
         label={sell ? "Confirmar venda" : "Confirmar compra"}
         onConfirm={() => run(() => (sell ? sellAction(value) : buyAction(value)))} />}
     >
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+      <div className={ui.formGrid}>
         <Field label="Classe" htmlFor="t-class">
           <Select id="t-class" value={classKey} onChange={(e) => setClassKey(e.target.value as EquityClass)} disabled={Boolean(defaults.classKey)}>
             {EQUITY_CLASSES.map((c) => <option key={c} value={c}>{CLASS_LABEL[c]}</option>)}
@@ -146,7 +149,7 @@ function TradeDialogInner({ snapshot, defaults, onClose, onDone }: {
           <Input id="t-ticker" value={ticker} onChange={(e) => setTicker(e.target.value.toUpperCase())} placeholder="SBSP3" autoComplete="off" disabled={Boolean(defaults.ticker)} />
         </Field>
         <Field label="Quantidade" htmlFor="t-qty">
-          <Input id="t-qty" inputMode="decimal" value={quantity} onChange={(e) => setQuantity(e.target.value)} autoFocus />
+          <Input id="t-qty" inputMode="decimal" value={quantity} onChange={(e) => setQuantity(e.target.value)} autoFocus={!defaults.quantity} />
         </Field>
         <Field label="Preço executado (R$)" htmlFor="t-price" hint={total > 0 ? `Total ${money(total)}` : undefined}>
           <Input id="t-price" inputMode="decimal" value={unitPrice} onChange={(e) => setUnitPrice(e.target.value)} />
@@ -171,23 +174,25 @@ function FixedIncomeInner({ snapshot, defaults, onClose, onDone }: {
 }) {
   const opId = useMemo(() => newOpId(), []);
   const [caixa, setCaixa] = useState<CaixaKey>(defaults.caixa);
-  const [form, setForm] = useState({ maturity: "", broker: "Nubank", asset: "", rate: "", amount: defaults.amount ? String(defaults.amount) : "" });
+  const [form, setForm] = useState({ maturity: "", broker: "Nubank", asset: "", rate: "", amount: toInput(defaults.amount) });
   const set = (k: keyof typeof form) => (e: { target: { value: string } }) => setForm((f) => ({ ...f, [k]: e.target.value }));
   const value = { opId, caixa, ...form, amount: toNum(form.amount) };
-  const preview = buildPreview(fixedIncomeInput, value, (v) => planFixedIncome(snapshot, v));
+  const preview: Preview = !form.asset.trim() || !form.rate.trim() || !form.maturity.trim() || !form.amount.trim()
+    ? { hint: "Preencha título, taxa, vencimento e valor para ver o que será gravado." }
+    : buildPreview(fixedIncomeInput, value, (v) => planFixedIncome(snapshot, v));
   const { pending, run } = useOperation((r) => { onDone?.(r); if (r.ok) onClose(); });
 
   return (
     <Dialog open onClose={onClose} title="Registrar aplicação em renda fixa"
       description="O título entra na primeira linha livre da caixa, com o valor aplicado também no mês atual."
-      footer={<Footer onClose={onClose} pending={pending} disabled={"error" in preview} label="Confirmar aplicação" onConfirm={() => run(() => fixedIncomeAction(value))} />}
+      footer={<Footer onClose={onClose} pending={pending} disabled={!("plan" in preview)} label="Confirmar aplicação" onConfirm={() => run(() => fixedIncomeAction(value))} />}
     >
       <Field label="Caixa" htmlFor="f-caixa">
         <Select id="f-caixa" value={caixa} onChange={(e) => setCaixa(Number(e.target.value) as CaixaKey)}>
           {([1, 2, 3, 4] as CaixaKey[]).map((c) => <option key={c} value={c}>{CAIXA_LABEL[c]}</option>)}
         </Select>
       </Field>
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+      <div className={ui.formGrid}>
         <Field label="Título" htmlFor="f-asset"><Input id="f-asset" value={form.asset} onChange={set("asset")} placeholder="Tesouro IPCA+ 2037" autoFocus /></Field>
         <Field label="Taxa contratada" htmlFor="f-rate" hint="Confira a taxa mínima do relatório"><Input id="f-rate" value={form.rate} onChange={set("rate")} placeholder="IPCA+6,10%" /></Field>
         <Field label="Ano de vencimento" htmlFor="f-mat"><Input id="f-mat" inputMode="numeric" value={form.maturity} onChange={set("maturity")} placeholder="2037" /></Field>
@@ -205,13 +210,13 @@ export function FixedIncomeValueDialog({ snapshot, title, onClose }: { snapshot:
 
 function FixedIncomeValueInner({ snapshot, title, onClose }: { snapshot: PortfolioSnapshot; title: FixedIncomeTitle; onClose: () => void }) {
   const opId = useMemo(() => newOpId(), []);
-  const [amount, setAmount] = useState(String(title.marketValue || ""));
+  const [amount, setAmount] = useState(toInput(title.marketValue));
   const value = { opId, row: title.row, amount: toNum(amount) };
   const preview = buildPreview(fixedIncomeValueInput, value, (v) => planFixedIncomeValue(snapshot, v));
   const { pending, run } = useOperation((r) => r.ok && onClose());
   return (
     <Dialog open onClose={onClose} title="Atualizar valor de mercado" description={`${title.asset} · ${title.broker}. Use o saldo bruto que aparece na corretora hoje.`}
-      footer={<Footer onClose={onClose} pending={pending} disabled={"error" in preview} label="Gravar valor" onConfirm={() => run(() => fixedIncomeValueAction(value))} />}
+      footer={<Footer onClose={onClose} pending={pending} disabled={!("plan" in preview)} label="Gravar valor" onConfirm={() => run(() => fixedIncomeValueAction(value))} />}
     >
       <Field label="Valor atual (R$)" htmlFor="v-amount" hint={`Último valor: ${money(title.marketValue)} · Investido: ${money(title.invested)}`}>
         <Input id="v-amount" large inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} autoFocus />
@@ -237,7 +242,7 @@ function RecommendationInner({ snapshot, defaults, onClose }: {
   const meta = snapshot.meta.find((m) => m.ticker === defaults.ticker);
   const [ticker, setTicker] = useState(defaults.ticker ?? "");
   const [classKey, setClassKey] = useState<EquityClass>(defaults.classKey ?? meta?.classKey ?? "acoes");
-  const [ceiling, setCeiling] = useState(meta?.ceilingPrice ? String(meta.ceilingPrice) : "");
+  const [ceiling, setCeiling] = useState(toInput(meta?.ceilingPrice));
   const [action, setAction] = useState<RecommendationAction>(meta?.action ?? "comprar");
   const value = { opId, ticker, classKey, ceilingPrice: ceiling.trim() === "" ? "" : toNum(ceiling), action };
   const preview = buildPreview(recommendationInput, value, (v) => planRecommendation(snapshot, v));
@@ -245,9 +250,9 @@ function RecommendationInner({ snapshot, defaults, onClose }: {
   return (
     <Dialog open onClose={onClose} title="Preço-teto e ação do relatório"
       description="Copie do relatório mensal da Dica de Hoje. O plano não compra acima do teto nem papéis marcados para venda."
-      footer={<Footer onClose={onClose} pending={pending} disabled={"error" in preview} label="Gravar" onConfirm={() => run(() => recommendationAction(value))} />}
+      footer={<Footer onClose={onClose} pending={pending} disabled={!("plan" in preview)} label="Gravar" onConfirm={() => run(() => recommendationAction(value))} />}
     >
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+      <div className={ui.formGrid}>
         <Field label="Papel" htmlFor="r-ticker"><Input id="r-ticker" value={ticker} onChange={(e) => setTicker(e.target.value.toUpperCase())} disabled={Boolean(defaults.ticker)} /></Field>
         <Field label="Classe" htmlFor="r-class">
           <Select id="r-class" value={classKey} onChange={(e) => setClassKey(e.target.value as EquityClass)}>
@@ -271,6 +276,12 @@ function RecommendationInner({ snapshot, defaults, onClose }: {
 export function ActionBadge({ action }: { action: RecommendationAction }): ReactNode {
   const tone = action === "vender" ? "negative" : action === "manter" ? "warning" : "positive";
   return <Badge tone={tone}>{action}</Badge>;
+}
+
+/** Número → texto de campo no formato brasileiro, sem separador de milhar ("12,7"). */
+export function toInput(v: number | null | undefined): string {
+  if (v === null || v === undefined || !Number.isFinite(v) || v === 0) return "";
+  return v.toLocaleString("pt-BR", { maximumFractionDigits: 8, useGrouping: false });
 }
 
 /** Aceita "1.234,56", "1234,56" e "1234.56". */

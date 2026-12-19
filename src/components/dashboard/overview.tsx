@@ -89,10 +89,10 @@ export function Overview({ snapshot }: { snapshot: PortfolioSnapshot }) {
               <tbody>
                 {under.map((d) => (
                   <tr key={d.classKey + d.ticker}>
-                    <td><Badge dot={CLASS_COLOR[d.classKey]}>{d.ticker}</Badge>{!d.held && <span className="small muted"> novo</span>}</td>
-                    <td className="r num">{money(d.value)}</td>
-                    <td className="r num">{money(d.target)}</td>
-                    <td className="r num"><strong>{money(-d.diff)}</strong></td>
+                    <td data-full><span><Badge dot={CLASS_COLOR[d.classKey]}>{d.ticker}</Badge>{!d.held && <span className="small muted"> novo na carteira</span>}</span></td>
+                    <td className="r num" data-label="Atual → meta">{money(d.value)}<span className={s.onlyMobile}> → {money(d.target)}</span></td>
+                    <td className={`r num ${s.onlyDesktopCell}`}>{money(d.target)}</td>
+                    <td className="r num" data-label="Falta"><strong>{money(-d.diff)}</strong></td>
                   </tr>
                 ))}
               </tbody>

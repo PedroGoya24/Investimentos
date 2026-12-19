@@ -15,6 +15,7 @@ import { PlanView } from "@/components/dashboard/plan-view";
 import { PortfolioView } from "@/components/dashboard/portfolio-view";
 import { RecommendationsView } from "@/components/dashboard/recommendations-view";
 import { TABS, type TabId } from "@/components/dashboard/shared";
+import { NavTabs } from "@/components/dashboard/nav-tabs";
 import s from "@/components/dashboard/dashboard.module.css";
 
 export default function Page({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
@@ -54,37 +55,34 @@ async function Dashboard({ searchParams }: { searchParams: Promise<{ tab?: strin
           <h1>{TABS.find((t) => t.id === tab)?.label}</h1>
         </div>
         <div className={s.topMeta}>
-          {result.mode === "demo" && <Badge tone="warning">Modo demonstração</Badge>}
+          {result.ok && result.mode === "demo" && <Badge tone="warning">Modo demonstração</Badge>}
           {result.ok && <Badge>Perfil {result.snapshot.profile}</Badge>}
           {result.ok && <span className="small muted">Lido às {dateTime(result.snapshot.readAt)}</span>}
-          <Link href={`/?tab=${tab}`} className="small" prefetch={false}>Recarregar</Link>
+          <Link href={`/?tab=${tab}`} className={s.reload} prefetch={false}>Recarregar</Link>
           {authRequired() && (
             <form action={logoutAction}><Button size="sm" variant="ghost" type="submit">Sair</Button></form>
           )}
         </div>
       </header>
 
-      <nav className={s.nav} aria-label="Seções">
-        {TABS.map((t) => {
-          const errors = result.ok && t.id === "saude" ? result.snapshot.issues.filter((i) => i.severity === "erro").length : 0;
-          const warns = result.ok && t.id === "saude" ? result.snapshot.issues.filter((i) => i.severity === "alerta").length : 0;
-          return (
-            <Link key={t.id} href={`/?tab=${t.id}`} className={`${s.navLink} ${t.id === tab ? s.navActive : ""}`} aria-current={t.id === tab ? "page" : undefined}>
-              {t.label}
-              {errors > 0 ? <span className={s.count}>{errors}</span> : warns > 0 ? <span className={`${s.count} ${s.countWarn}`}>{warns}</span> : null}
-            </Link>
-          );
-        })}
-      </nav>
+      <NavTabs
+        active={tab}
+        tabs={TABS.map((t) => ({
+          id: t.id,
+          label: t.label,
+          errors: result.ok && t.id === "saude" ? result.snapshot.issues.filter((i) => i.severity === "erro").length : 0,
+          warnings: result.ok && t.id === "saude" ? result.snapshot.issues.filter((i) => i.severity === "alerta").length : 0,
+        }))}
+      />
 
-      {result.mode === "demo" && (
+      {result.ok && result.mode === "demo" && (
         <Banner tone="warning">
           <span><strong>Modo demonstração: nada do que você registrar aqui chega à sua planilha.</strong> Sem o arquivo <code>.env.local</code> com <code>SHEET_ID</code> e <code>GOOGLE_SERVICE_ACCOUNT_JSON</code>, o app usa uma planilha fictícia em memória. Veja o README, seção “Conectar a planilha real”.</span>
         </Banner>
       )}
 
       {!result.ok ? (
-        <Card title="Não consegui ler a planilha">
+        <Card title={result.error.startsWith("Configuração incompleta") ? "Configuração incompleta" : "Não consegui ler a planilha"}>
           <p>{result.error}</p>
           <p className="small muted" style={{ marginTop: 8 }}>Nada foi gravado. Corrija o problema e recarregue.</p>
         </Card>

@@ -1,0 +1,111 @@
+# Publica na Vercel: sincroniza as variáveis de ambiente a partir dos secrets do GitHub e faz o deploy.
+#   main    → Production
+#   staging → Preview (variáveis escopadas à branch staging)
+# Configuração (uma vez): docs/deploy.md
+name: Deploy
+
+on:
+  push:
+    branches: [main, staging]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  deploy:
+    needs: ci
+    runs-on: ubuntu-latest
+    # Ambientes do GitHub: permitem um SHEET_ID diferente por ambiente (ex.: cópia da planilha no staging).
+    environment: ${{ github.ref_name == 'main' && 'production' || 'staging' }}
+    env:
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_CLI: vercel@69.5.1
+      TARGET: ${{ github.ref_name == 'main' && 'production' || 'preview' }}
+      VERCEL_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Conferir secrets obrigatórios
+        env:
+          SHEET_ID: ${{ secrets.SHEET_ID }}
+          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+          APP_PASSWORD: ${{ secrets.APP_PASSWORD }}
+          SESSION_SECRET: ${{ secrets.SESSION_SECRET }}
+        run: |
+          missing=""
+          for name in VERCEL_TOKEN VERCEL_ORG_ID VERCEL_PROJECT_ID SHEET_ID GOOGLE_SERVICE_ACCOUNT_JSON APP_PASSWORD SESSION_SECRET; do
+            if [ -z "${!name}" ]; then missing="$missing $name"; fi
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::Secrets faltando no GitHub (ambiente ${{ github.ref_name == 'main' && 'production' || 'staging' }}):$missing. Veja docs/deploy.md."
+            exit 1
+          fi
+          if [ "${#SESSION_SECRET}" -lt 32 ]; then echo "::error::SESSION_SECRET precisa de pelo menos 32 caracteres."; exit 1; fi
+          printf '%s' "$GOOGLE_SERVICE_ACCOUNT_JSON" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const t=s.trim();const j=JSON.parse(t.startsWith("{")?t:Buffer.from(t,"base64").toString());if(!j.client_email||!j.private_key)throw new Error("JSON sem client_email/private_key");})' \
+            || { echo "::error::GOOGLE_SERVICE_ACCOUNT_JSON não é o JSON da conta de serviço."; exit 1; }
+
+      - name: Instalar Vercel CLI
+        run: npm install --global "$VERCEL_CLI"
+
+      - name: Sincronizar variáveis de ambiente na Vercel
+        env:
+          SHEET_ID: ${{ secrets.SHEET_ID }}
+          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+          APP_PASSWORD: ${{ secrets.APP_PASSWORD }}
+          SESSION_SECRET: ${{ secrets.SESSION_SECRET }}
+        run: |
+          # Sem --git-branch: a Vercel só aceita esse escopo se a branch existir no repositório
+          # Git conectado ao projeto dela. Sem ele, a variável vale para todos os previews
+          # (o workflow só publica preview a partir da staging).
+          for name in SHEET_ID GOOGLE_SERVICE_ACCOUNT_JSON APP_PASSWORD SESSION_SECRET; do
+            # Valor via stdin: não aparece na linha de comando nem no log.
+            printf '%s' "${!name}" | vercel env add "$name" --environment "$TARGET" \
+              --sensitive --force --yes --token "$VERCEL_TOKEN" > /dev/null
+            echo "✓ $name → $TARGET"
+          done
+
+      - name: Baixar configuração do projeto
+        run: |
+          vercel pull --yes --environment "$TARGET" --token "$VERCEL_TOKEN"
+
+      - name: Build
+        run: |
+          if [ "$TARGET" = "production" ]; then vercel build --prod --token "$VERCEL_TOKEN"; else vercel build --token "$VERCEL_TOKEN"; fi
+
+      - name: Deploy
+        id: deploy
+        run: |
+          if [ "$TARGET" = "production" ]; then
+            url=$(vercel deploy --prebuilt --prod --token "$VERCEL_TOKEN")
+          else
+            url=$(vercel deploy --prebuilt --token "$VERCEL_TOKEN")
+          fi
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "### Publicado em $TARGET" >> "$GITHUB_STEP_SUMMARY"
+          echo "$url" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Conferir se o app subiu
+        env:
+          URL: ${{ steps.deploy.outputs.url }}
+        run: |
+          # Previews podem estar protegidos pela Vercel (401); produção deve responder 200 ou redirecionar para o login.
+          code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 "$URL/login")
+          echo "GET /login → $code"
+          if [ "$TARGET" = "production" ] && [ "$code" != "200" ]; then
+            echo "::error::Produção respondeu $code em /login."; exit 1
+          fi

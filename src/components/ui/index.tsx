@@ -104,8 +104,9 @@ export function EmptyState({ title, children }: { title: string; children?: Reac
   );
 }
 
-export function Table({ children }: { children: ReactNode }) {
-  return <div className={s.tableWrap}><table className={s.table}>{children}</table></div>;
+/** Tabela. Com `stack`, vira lista de cartões no celular: marque as células com data-label, data-full e data-actions. */
+export function Table({ children, stack = true }: { children: ReactNode; stack?: boolean }) {
+  return <div className={s.tableWrap}><table className={cx(s.table, stack && s.stack)}>{children}</table></div>;
 }
 
 export function Banner({ tone = "info", children }: { tone?: Tone; children: ReactNode }) {
