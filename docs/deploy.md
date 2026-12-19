@@ -5,7 +5,7 @@ Quem publica é o workflow `.github/workflows/deploy.yml`. Ele roda o CI, copia 
 | Branch | Ambiente na Vercel | Ambiente no GitHub |
 |---|---|---|
 | `main` | Production | `production` |
-| `staging` | Preview (variáveis só da branch `staging`) | `staging` |
+| `staging` | Preview (variáveis do ambiente Preview da Vercel; só a staging publica preview) | `staging` |
 
 O deploy automático da integração Git da Vercel fica desligado (`vercel.json` → `git.deploymentEnabled: false`). Assim não há dois deploys disputando, nem deploy com variáveis antigas.
 

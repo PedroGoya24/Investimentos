@@ -31,7 +31,6 @@ jobs:
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
       VERCEL_CLI: vercel@69.5.1
       TARGET: ${{ github.ref_name == 'main' && 'production' || 'preview' }}
-      BRANCH: ${{ github.ref_name }}
       VERCEL_TELEMETRY_DISABLED: "1"
     steps:
       - uses: actions/checkout@v4
@@ -70,20 +69,19 @@ jobs:
           APP_PASSWORD: ${{ secrets.APP_PASSWORD }}
           SESSION_SECRET: ${{ secrets.SESSION_SECRET }}
         run: |
-          branch_args=()
-          if [ "$TARGET" = "preview" ]; then branch_args=(--git-branch "$BRANCH"); fi
+          # Sem --git-branch: a Vercel só aceita esse escopo se a branch existir no repositório
+          # Git conectado ao projeto dela. Sem ele, a variável vale para todos os previews
+          # (o workflow só publica preview a partir da staging).
           for name in SHEET_ID GOOGLE_SERVICE_ACCOUNT_JSON APP_PASSWORD SESSION_SECRET; do
             # Valor via stdin: não aparece na linha de comando nem no log.
-            printf '%s' "${!name}" | vercel env add "$name" --environment "$TARGET" "${branch_args[@]}" \
+            printf '%s' "${!name}" | vercel env add "$name" --environment "$TARGET" \
               --sensitive --force --yes --token "$VERCEL_TOKEN" > /dev/null
-            echo "✓ $name → $TARGET${branch_args:+ ($BRANCH)}"
+            echo "✓ $name → $TARGET"
           done
 
       - name: Baixar configuração do projeto
         run: |
-          branch_args=()
-          if [ "$TARGET" = "preview" ]; then branch_args=(--git-branch "$BRANCH"); fi
-          vercel pull --yes --environment "$TARGET" "${branch_args[@]}" --token "$VERCEL_TOKEN"
+          vercel pull --yes --environment "$TARGET" --token "$VERCEL_TOKEN"
 
       - name: Build
         run: |
