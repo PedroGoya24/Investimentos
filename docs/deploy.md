@@ -43,6 +43,9 @@ A planilha precisa estar compartilhada com o `client_email` da conta de serviço
 ### 3. Primeiro deploy
 Faça push na `staging` (ou rode **Actions → Deploy → Run workflow**). O resumo do job mostra a URL publicada.
 
+### Quem pode ser o autor do commit (plano Hobby)
+No plano Hobby da Vercel só é aceito o deploy cujo **commit mais recente** tem como autor o dono da conta (`TEAM_ACCESS_REQUIRED`). Commits feitos pela automação/Claude ficam no histórico, mas o último commit enviado à `staging` ou `main` precisa ser feito pelo dono, com o e-mail da conta cadastrado no GitHub. Fluxo: o Claude deixa as mudanças prontas, o dono faz `git pull`, aplica, commita e dá push. Merge pelo botão do GitHub também vale, pois o autor do merge é quem clicou.
+
 ## Segurança
 - Os valores vão para a Vercel pela entrada padrão da CLI, marcados como *sensitive*: não aparecem no log nem podem ser lidos de volta no painel.
 - O workflow falha antes do deploy se faltar algum secret, se o `SESSION_SECRET` for curto ou se o JSON da conta de serviço for inválido.
