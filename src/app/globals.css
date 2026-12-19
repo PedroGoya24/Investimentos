@@ -1,0 +1,122 @@
+/* ===========================================================================
+   Design system "Caderno" — tokens. Documentação: docs/design-system.md
+   =========================================================================== */
+:root {
+  color-scheme: light;
+  /* superfícies */
+  --bg: #f4f2ec;
+  --surface: #fffdf8;
+  --surface-2: #f8f6f0;
+  --surface-sunken: #ebe8df;
+  --border: #dcd7ca;
+  --border-strong: #c4bdab;
+  /* texto */
+  --ink: #1d211f;
+  --ink-2: #4a514d;
+  --ink-3: #7a807b;
+  --ink-inverse: #fffdf8;
+  /* marca e estados */
+  --accent: #1f5c48;
+  --accent-hover: #17483a;
+  --accent-soft: #dfece5;
+  --positive: #23784f;
+  --positive-soft: #dcefe3;
+  --negative: #b03a2e;
+  --negative-soft: #f6e0dc;
+  --warning: #9a6a00;
+  --warning-soft: #f6ecd2;
+  --info: #2f5f9e;
+  --info-soft: #e0e9f5;
+  /* classes de ativo */
+  --c-acoes: #2f62c8;
+  --c-fiis: #b8741a;
+  --c-internacional: #6f4fbf;
+  --c-rendaFixa: #1f8763;
+  --c-position: #b8404f;
+  --c-reserva: #64737f;
+  --c-cripto: #c29a12;
+  /* tipografia */
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, monospace;
+  --text-xs: 0.75rem;
+  --text-sm: 0.8125rem;
+  --text-md: 0.9375rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.5rem;
+  --text-2xl: 2rem;
+  /* espaço (base 4px) */
+  --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 20px; --s-6: 24px; --s-8: 32px; --s-10: 40px;
+  /* forma */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --shadow-1: 0 1px 0 rgba(29, 33, 31, 0.04), 0 1px 2px rgba(29, 33, 31, 0.06);
+  --shadow-2: 0 10px 30px rgba(29, 33, 31, 0.14), 0 2px 6px rgba(29, 33, 31, 0.08);
+  --focus: 0 0 0 3px color-mix(in srgb, var(--accent) 35%, transparent);
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg: #121513;
+    --surface: #1a1e1c;
+    --surface-2: #202522;
+    --surface-sunken: #0e110f;
+    --border: #2e3531;
+    --border-strong: #414a45;
+    --ink: #ecebe5;
+    --ink-2: #b5b9b3;
+    --ink-3: #868c87;
+    --ink-inverse: #121513;
+    --accent: #5fbf99;
+    --accent-hover: #7bd0ad;
+    --accent-soft: #1f3a30;
+    --positive: #62c491;
+    --positive-soft: #1c3528;
+    --negative: #ec8a7e;
+    --negative-soft: #3e2421;
+    --warning: #e2b44f;
+    --warning-soft: #3a3020;
+    --info: #85aee6;
+    --info-soft: #1f2c3e;
+    --c-acoes: #6f97ec;
+    --c-fiis: #e0a052;
+    --c-internacional: #a68ae6;
+    --c-rendaFixa: #4fbf92;
+    --c-position: #e07a87;
+    --c-reserva: #9aa8b3;
+    --c-cripto: #e2c04f;
+    --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4);
+    --shadow-2: 0 14px 40px rgba(0, 0, 0, 0.55);
+  }
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: var(--text-md);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  font-variant-numeric: tabular-nums;
+}
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+h1, h2, h3 { font-family: var(--font-serif); font-weight: 600; letter-spacing: -0.01em; margin: 0; line-height: 1.2; }
+h1 { font-size: var(--text-xl); }
+h2 { font-size: var(--text-lg); }
+h3 { font-size: var(--text-md); }
+p { margin: 0; }
+button, input, select, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: none; box-shadow: var(--focus); border-radius: var(--radius-sm); }
+::selection { background: var(--accent-soft); }
+.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.muted { color: var(--ink-3); }
+.small { font-size: var(--text-sm); }
+.visually-hidden { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
