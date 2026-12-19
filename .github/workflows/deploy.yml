@@ -101,11 +101,21 @@ jobs:
 
       - name: Conferir se o app subiu
         env:
-          URL: ${{ steps.deploy.outputs.url }}
+          DEPLOY_URL: ${{ steps.deploy.outputs.url }}
+          # A URL própria de cada deploy fica atrás da Deployment Protection da Vercel
+          # (302 para o login da Vercel). Em produção, testa o domínio público.
+          PRODUCTION_URL: ${{ vars.PRODUCTION_URL || 'https://investimentos-goya.vercel.app' }}
         run: |
-          # Previews podem estar protegidos pela Vercel (401); produção deve responder 200 ou redirecionar para o login.
-          code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 "$URL/login")
-          echo "GET /login → $code"
-          if [ "$TARGET" = "production" ] && [ "$code" != "200" ]; then
+          if [ "$TARGET" = "production" ]; then url="$PRODUCTION_URL"; else url="$DEPLOY_URL"; fi
+          read -r code location < <(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' --max-time 30 "$url/login")
+          echo "GET $url/login → $code ${location}"
+          if [ "$code" = "200" ]; then exit 0; fi
+          case "$location" in
+            *vercel.com/sso*|*/_vercel/sso*|*vercel.com/login*)
+              echo "::warning::$url está protegido pela Vercel (Deployment Protection). O deploy subiu; abra no navegador logado na Vercel."
+              exit 0 ;;
+          esac
+          if [ "$TARGET" = "production" ]; then
             echo "::error::Produção respondeu $code em /login."; exit 1
           fi
+          echo "::warning::Preview respondeu $code em /login."
