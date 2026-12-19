@@ -41,7 +41,7 @@ Sem variáveis de ambiente, o app abre em **modo demonstração** (planilha fict
 
 ## Deploy (Vercel)
 
-Importe o repositório na Vercel e cadastre as mesmas 4 variáveis em *Settings → Environment Variables*. Cada push na `main` publica.
+Publicado pelo GitHub Actions: o workflow copia as variáveis dos secrets do GitHub para a Vercel e faz o deploy. `main` vai para produção e `staging` para preview. Configuração passo a passo em [`docs/deploy.md`](docs/deploy.md).
 
 ## Scripts
 

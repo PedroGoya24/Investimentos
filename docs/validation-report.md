@@ -49,3 +49,24 @@ Nada foi corrigido automaticamente. O app mostra cada item na aba **Saúde da pl
 - **Cotações** vêm do `GOOGLEFINANCE` da própria planilha (atraso de até ~20 min).
 - **Modo demo** guarda escritas só em memória.
 - **Fixture sintético**: valores fictícios, mesmo layout. Nenhum dado real da carteira está no repositório.
+
+## Revisão de 19/12/2026 (noite): deploy e celular
+
+### Deploy
+- Novo `.github/workflows/deploy.yml`: CI → conferência dos secrets → envio das 4 variáveis para a Vercel (Production na `main`, Preview da branch `staging`) → build → deploy → checagem de `/login`. Validado com `actionlint` + `shellcheck`, e o laço de envio simulado para os dois ambientes.
+- `vercel.json` desliga o deploy automático da integração Git, para o workflow ser o único caminho (evita deploy com variáveis antigas).
+- **Correção de funcionamento:** publicado na Vercel sem `SHEET_ID`/`GOOGLE_SERVICE_ACCOUNT_JSON`, o app caía no modo demonstração e aceitava registros numa planilha fictícia, sem aviso (o mesmo sintoma do teste local de hoje). Agora mostra "Configuração incompleta" com o que falta e não lê nem grava nada. `SESSION_SECRET` curto ou ausente também é acusado.
+- Erros do Google agora mostram o motivo real (API desativada, permissão, `SHEET_ID`, credencial inválida).
+
+### Celular (390px), problemas encontrados e corrigidos
+| Problema | Impacto | Correção |
+|---|---|---|
+| Comprar/Vender, Atualizar valor e Editar fora da tela (tabela com rolagem horizontal) | Ações inacessíveis sem descobrir a rolagem | Tabelas viram cartões com rótulos; ações numa linha própria |
+| Coluna "Falta" cortada na Visão geral; KPIs estourando o cartão | Informação principal ilegível | Cartões empilhados e fonte dos KPIs menor no celular |
+| Campos com fonte de 15px | Safari no iPhone dá zoom ao tocar | Campos com 16px e 44px de altura no celular |
+| Botões de 28px e seletor de títulos de 30px | Toque impreciso | Mínimo de 40–44px em telas de toque |
+| Abas cortadas sem indicação | Abas escondidas | Abas fixas no topo, com degradê e rolagem até a aba ativa |
+| Plano: o seletor de títulos empurrava o resultado para baixo | Resultado do plano fora da primeira tela | No celular: aporte → resultado → ajuste de títulos |
+| Diálogo: preço como "12.7" e erro antes de digitar | Formato confuso e erro prematuro | Valores em formato brasileiro ("12,7") e dica neutra até preencher; formulário em uma coluna |
+
+Verificação: 48 testes, tipos, lint e build OK; as 7 telas sem rolagem horizontal; venda registrada pelo toque, com o aviso de modo demonstração.

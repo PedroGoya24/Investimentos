@@ -13,6 +13,6 @@ O plano original (M0 a M8) foi ajustado pelas decisões em `docs/decisions.md`. 
 | M6 | Ações com prévia, idempotência e checagem otimista: compra, venda, novo título RF, valor de mercado RF, aporte do mês, recomendação | Feito |
 | M7 | Autenticação: senha única + cookie assinado, `proxy.ts` + checagem em toda server action | Feito |
 | M8 | Acabamento: design system, responsivo, testes de integração do executor, documentação | Feito |
-| M9 | **Próximo:** validar com a planilha real (conta de serviço), deploy na Vercel, CI | Pendente (precisa do Pedro) |
+| M9 | Planilha real validada (conta de serviço) + workflow de deploy na Vercel com sincronização das variáveis (`docs/deploy.md`) + revisão mobile | Feito no código; falta cadastrar os secrets no GitHub e o projeto na Vercel |
 | M10 | Reserva de oportunidade e fundos de investimento no cálculo das classes | Backlog |
 | M11 | Importar relatório mensal (PDF) para preencher pesos e tetos automaticamente | Backlog |

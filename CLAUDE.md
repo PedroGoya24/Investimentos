@@ -16,6 +16,9 @@ Leia antes de mudar qualquer coisa: `docs/decisions.md` (ADRs), `docs/milestones
 - UI usa só os tokens e componentes de `docs/design-system.md`. Textos em português do Brasil.
 - Nenhum dado real da carteira no repositório: testes usam `src/fixtures/demo-workbook.ts`.
 
+## Deploy
+Só pelo workflow `deploy.yml` (ver `docs/deploy.md`). Variáveis vêm dos secrets do GitHub; não edite no painel da Vercel.
+
 ## Antes de cada commit
 `npm run lint && npm run typecheck && npm test && npm run build` precisam passar.
 
