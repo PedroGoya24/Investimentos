@@ -7,12 +7,12 @@ import { money, newOpId, pct, qty } from "@/lib/format";
 import { aporteAction } from "@/app/actions";
 import { AllocationBar, Badge, Banner, Button, Card, EmptyState, Field, Input, Table } from "@/components/ui";
 import { useToast } from "@/components/ui/toast";
-import { FixedIncomeDialog, TradeDialog, toNum, type TradeDefaults } from "./operation-dialogs";
+import { FixedIncomeDialog, TradeDialog, toInput, toNum, type TradeDefaults } from "./operation-dialogs";
 import { CLASS_COLOR } from "./shared";
 import s from "./dashboard.module.css";
 
 export function PlanView({ snapshot }: { snapshot: PortfolioSnapshot }) {
-  const [aporteText, setAporteText] = useState(snapshot.monthlyAporte ? String(snapshot.monthlyAporte).replace(".", ",") : "");
+  const [aporteText, setAporteText] = useState(toInput(snapshot.monthlyAporte));
   const [titles, setTitles] = useState<Record<2 | 3 | 4, number>>({ 2: 1, 3: 1, 4: 1 });
   const [trade, setTrade] = useState<TradeDefaults | null>(null);
   const [fixed, setFixed] = useState<{ caixa: CaixaKey; amount?: number } | null>(null);
@@ -38,7 +38,7 @@ export function PlanView({ snapshot }: { snapshot: PortfolioSnapshot }) {
 
   return (
     <div className={s.planCols}>
-      <div className={s.grid}>
+      <div className={`${s.grid} ${s.areaAporte}`}>
         <Card title="Quanto vou aportar" subtitle="O plano recalcula na hora. A planilha só muda quando você confirmar.">
           <div className={s.grid} style={{ gap: 16 }}>
             <Field label="Valor do aporte (R$)" htmlFor="aporte" hint={`Na planilha hoje: ${money(snapshot.monthlyAporte ?? 0)}`}>
@@ -49,6 +49,8 @@ export function PlanView({ snapshot }: { snapshot: PortfolioSnapshot }) {
             </Button>
           </div>
         </Card>
+      </div>
+      <div className={`${s.grid} ${s.areaTitles}`}>
         <Card title="Títulos novos por caixa" subtitle={`Limite de 0,5% do patrimônio por título: ${money(plan.caixas[1]?.perTitleCap ?? 0)}.`}>
           {([2, 3, 4] as const).map((c) => (
             <div key={c} className={s.caixaRow}>
@@ -64,7 +66,7 @@ export function PlanView({ snapshot }: { snapshot: PortfolioSnapshot }) {
         </Card>
       </div>
 
-      <div className={s.grid}>
+      <div className={`${s.grid} ${s.areaResults}`}>
         <div className={s.summary}>
           <div>
             <span className="muted small">{executed.total > 0 ? "Restante do aporte" : "Aporte"}</span>
@@ -95,15 +97,15 @@ export function PlanView({ snapshot }: { snapshot: PortfolioSnapshot }) {
           <>
             <Card title="Para onde vai o dinheiro" subtitle="Só recebe aporte quem está abaixo da meta. Barra clara = como fica depois." flush>
               <Table>
-                <thead><tr><th>Classe</th><th className="r">Hoje</th><th className="r">Meta</th><th className="r">Recebe</th><th style={{ width: "32%" }}>Depois do aporte</th></tr></thead>
+                <thead><tr><th>Classe</th><th className="r">Recebe</th><th className="r">Hoje</th><th className="r">Meta</th><th style={{ width: "32%" }}>Depois do aporte</th></tr></thead>
                 <tbody>
                   {visibleClasses.map((c) => (
                     <tr key={c.key}>
-                      <td><Badge dot={CLASS_COLOR[c.key]}>{c.label}</Badge></td>
-                      <td className="r num">{pct(c.currentPct)}</td>
-                      <td className="r num">{pct(c.targetPct)}</td>
-                      <td className="r num"><strong>{c.spent > 0 ? money(c.spent) : "—"}</strong></td>
-                      <td><AllocationBar current={c.currentPct} after={c.afterPct} target={c.targetPct} color={CLASS_COLOR[c.key]} max={0.6}
+                      <td data-label=""><Badge dot={CLASS_COLOR[c.key]}>{c.label}</Badge></td>
+                      <td className="r num" data-label="Recebe"><strong>{c.spent > 0 ? money(c.spent) : "—"}</strong></td>
+                      <td className="r num" data-label="Hoje">{pct(c.currentPct)}</td>
+                      <td className="r num" data-label="Meta">{pct(c.targetPct)}</td>
+                      <td data-full><AllocationBar current={c.currentPct} after={c.afterPct} target={c.targetPct} color={CLASS_COLOR[c.key]} max={0.6}
                         label={`${c.label}: de ${pct(c.currentPct)} para ${pct(c.afterPct)}, meta ${pct(c.targetPct)}`} /></td>
                     </tr>
                   ))}
@@ -169,7 +171,7 @@ export function PlanView({ snapshot }: { snapshot: PortfolioSnapshot }) {
             <Table>
               <tbody>
                 {plan.blocked.map((b) => (
-                  <tr key={b.classKey + b.ticker}><td style={{ width: 140 }}><Badge dot={CLASS_COLOR[b.classKey]}>{b.ticker}</Badge></td><td className="small">{b.reason}</td></tr>
+                  <tr key={b.classKey + b.ticker}><td style={{ width: 140 }} data-full><Badge dot={CLASS_COLOR[b.classKey]}>{b.ticker}</Badge></td><td className="small" data-full>{b.reason}</td></tr>
                 ))}
               </tbody>
             </Table>
@@ -182,10 +184,10 @@ export function PlanView({ snapshot }: { snapshot: PortfolioSnapshot }) {
               <tbody>
                 {plan.sells.map((v) => (
                   <tr key={v.classKey + v.ticker}>
-                    <td style={{ width: 140 }}><Badge dot={CLASS_COLOR[v.classKey]}>{v.ticker}</Badge></td>
-                    <td className="small">{v.reason}</td>
-                    <td className="r num">{qty(v.quantity)} · {money(v.value)}</td>
-                    <td className="r">
+                    <td style={{ width: 140 }} data-label=""><Badge dot={CLASS_COLOR[v.classKey]}>{v.ticker}</Badge></td>
+                    <td className="r num" data-label="Posição">{qty(v.quantity)} · {money(v.value)}</td>
+                    <td className="small" data-full>{v.reason}</td>
+                    <td className="r" data-actions>
                       <Button size="sm" variant="ghost" onClick={() => setTrade({ mode: "venda", classKey: v.classKey, ticker: v.ticker, quantity: v.quantity, unitPrice: snapshot.positions.find((p) => p.ticker === v.ticker)?.price })}>Registrar venda</Button>
                     </td>
                   </tr>

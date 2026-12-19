@@ -94,3 +94,37 @@
 
 /* Banner */
 .banner { display: flex; gap: var(--s-3); align-items: flex-start; padding: var(--s-3) var(--s-4); border-radius: var(--radius-md); font-size: var(--text-sm); }
+
+/* Tabela empilhada no celular: cada linha vira um cartão com rótulos (data-label). */
+@media (max-width: 640px) {
+  .stack thead { display: none; }
+  .stack, .stack tbody { display: block; }
+  .stack tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; padding: var(--s-4) var(--s-5); border-top: 1px solid var(--border); }
+  .stack tbody tr:first-child { border-top: none; }
+  .stack tbody tr:hover td { background: transparent; }
+  .stack td { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 0; border: none; text-align: left !important; min-width: 0; }
+  .stack td[data-full] > :not(div) { max-width: 100%; }
+  .stack td[data-label]::before { content: attr(data-label); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink-3); }
+  .stack td[data-full] { grid-column: 1 / -1; }
+  .stack td[data-actions] { grid-column: 1 / -1; flex-direction: row; }
+  .stack td[data-actions] > * { justify-content: flex-start; }
+}
+
+/* Alvos de toque maiores em telas sensíveis ao toque. */
+@media (pointer: coarse) {
+  .btn { min-height: 44px; }
+  .sm { min-height: 40px; padding: 0 var(--s-4); font-size: var(--text-sm); }
+}
+
+/* iOS dá zoom ao focar campos com fonte < 16px. */
+@media (max-width: 640px) {
+  .input, .select { font-size: 16px; height: 44px; }
+  .inputLg { font-size: 20px; height: 52px; }
+  .statValue { font-size: var(--text-xl); }
+  .dialog { width: calc(100vw - 24px); max-height: calc(100dvh - 24px); }
+  .dialogBody { padding-left: var(--s-4); padding-right: var(--s-4); }
+  .dialogFooter > * { flex: 1; }
+}
+
+.formGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-3); align-items: start; }
+@media (max-width: 420px) { .formGrid { grid-template-columns: minmax(0, 1fr); } }

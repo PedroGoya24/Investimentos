@@ -39,15 +39,15 @@ export function PortfolioView({ snapshot }: { snapshot: PortfolioSnapshot }) {
                   const share = total ? p.value / total : 0;
                   return (
                     <tr key={p.ticker}>
-                      <td><strong>{p.ticker}</strong>{p.targetWeight === null && <> <Badge tone="warning">fora da recomendação</Badge></>}</td>
-                      <td className="r num">{qty(p.quantity)}</td>
-                      <td className="r num">{money(p.averagePrice)}</td>
-                      <td className="r num">{p.price === null ? <Badge tone="warning">sem cotação</Badge> : money(p.price)}</td>
-                      <td className="r num">{money(p.value)}</td>
-                      <td className={`r num ${result >= 0 ? s.pos : s.neg}`}>{signedMoney(result)}</td>
-                      <td className="r num">{pct(share)}</td>
-                      <td className="r num">{p.targetWeight === null ? "—" : pct(p.targetWeight)}</td>
-                      <td>
+                      <td data-full><span><strong>{p.ticker}</strong>{p.targetWeight === null && <> <Badge tone="warning">fora da recomendação</Badge></>}</span></td>
+                      <td className="r num" data-label="Qtd">{qty(p.quantity)}</td>
+                      <td className="r num" data-label="Preço médio">{money(p.averagePrice)}</td>
+                      <td className="r num" data-label="Cotação">{p.price === null ? <Badge tone="warning">sem cotação</Badge> : money(p.price)}</td>
+                      <td className="r num" data-label="Valor">{money(p.value)}</td>
+                      <td className={`r num ${result >= 0 ? s.pos : s.neg}`} data-label="Resultado">{signedMoney(result)}</td>
+                      <td className="r num" data-label="Na classe · meta">{pct(share)}<span className={s.onlyMobile}> · meta {p.targetWeight === null ? "—" : pct(p.targetWeight)}</span></td>
+                      <td className={`r num ${s.onlyDesktopCell}`}>{p.targetWeight === null ? "—" : pct(p.targetWeight)}</td>
+                      <td data-actions>
                         <div className={s.rowActions}>
                           <Button size="sm" variant="ghost" onClick={() => setTrade({ mode: "compra", classKey, ticker: p.ticker, unitPrice: p.price })}>Comprar</Button>
                           <Button size="sm" variant="ghost" onClick={() => setTrade({ mode: "venda", classKey, ticker: p.ticker, unitPrice: p.price })}>Vender</Button>

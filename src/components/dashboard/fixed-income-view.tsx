@@ -38,16 +38,16 @@ export function FixedIncomeView({ snapshot }: { snapshot: PortfolioSnapshot }) {
                 <tbody>
                   {cx.titles.map((t) => (
                     <tr key={t.row}>
-                      <td><strong>{t.asset}</strong><div className="small muted">{t.broker}</div></td>
-                      <td>{t.rate}</td>
-                      <td>{t.maturity}</td>
-                      <td className="r num">{money(t.invested)}</td>
-                      <td className="r num">
+                      <td data-full><span><strong>{t.asset}</strong><span className="small muted"> · {t.broker}</span></span></td>
+                      <td data-label="Taxa">{t.rate}</td>
+                      <td data-label="Vencimento">{t.maturity}</td>
+                      <td className="r num" data-label="Investido">{money(t.invested)}</td>
+                      <td className="r num" data-label="Valor atual">
                         {money(t.marketValue)}
                         {t.valueMonth !== snapshot.currentMonth && <div><Badge tone="warning">{t.valueMonth ? `de ${MONTHS_PT[t.valueMonth - 1]}` : "sem valor do mês"}</Badge></div>}
                       </td>
-                      <td className={`r num ${t.marketValue >= t.invested ? s.pos : s.neg}`}>{signedMoney(t.marketValue - t.invested)}</td>
-                      <td className="r"><Button size="sm" variant="ghost" onClick={() => setUpdate(t)}>Atualizar valor</Button></td>
+                      <td className={`r num ${t.marketValue >= t.invested ? s.pos : s.neg}`} data-label="Rendimento">{signedMoney(t.marketValue - t.invested)}</td>
+                      <td className="r" data-actions><Button size="sm" variant="ghost" onClick={() => setUpdate(t)}>Atualizar valor</Button></td>
                     </tr>
                   ))}
                 </tbody>
